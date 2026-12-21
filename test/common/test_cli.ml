@@ -1460,3 +1460,12 @@ let%expect_test "invalid_regex_hole_in_rule_is_an_error" =
   [%expect_exact {|failed
 invalid regex "(?=a)": lookahead is not supported
 |}]
+
+let%expect_test "greek_letters_are_literals_by_default" =
+  (* https://github.com/comby-tools/comby/issues/369 *)
+  let source = "ok 1: Ω(foo).To(x) bar(y) Ω(z)" in
+  let command =
+    Format.sprintf "%s 'Ω(:[1])' 'Expect(:[1])' -matcher .go -stdin -stdout" binary_path
+  in
+  read_expect_stdin_and_stdout command source |> print_string;
+  [%expect_exact {|ok 1: Expect(foo).To(x) bar(y) Expect(z)|}]

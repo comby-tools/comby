@@ -20,9 +20,11 @@ build: [
 depends: [
   "dune" {>= "3.11.0"}
   "ocaml" {>= "5.1.0"}
+  "core" {>= "v0.17" & < "v0.18~"}
   "core_kernel" {>= "v0.17" & < "v0.18~"}
   "ppx_deriving"
   "lwt"
+  "lwt_ssl"
   "cohttp"
   "cohttp-lwt-unix"
   "yojson" {>= "1.6.0" & < "3.0.0"}
