@@ -1,6 +1,8 @@
 name: Docker build
 on:
-  - push
+  push:
+    branches: [master]
+  pull_request:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,6 +25,8 @@ jobs:
           docker start -a "$container"
           docker cp "$container:/home/comby/coverage.xml" "$GITHUB_WORKSPACE/coverage.xml"
       - name: Upload coverage to Codecov
+        # Fork pull requests can't get an OIDC token, so only upload on push
+        if: github.event_name == 'push'
         uses: codecov/codecov-action@v7.1.1
         with:
           files: ./coverage.xml
