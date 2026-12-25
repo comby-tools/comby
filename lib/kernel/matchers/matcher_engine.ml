@@ -704,21 +704,24 @@ module Make (Language : Types.Language.S) (Meta : Metasyntax.S) (Ext : External.
         >>| String.of_char_list
         >>| generate_string_token_parser
       in
-      let code_holes =
-        let at_depth =
-          if !configuration_ref.match_newline_toplevel then
-            None
-          else (
-            match Language.Info.name with
-            | "HTML" | "XML" | "Text" | "LaTeX" -> None
-            | _ -> Some 0)
-        in
+      let code_holes ?at_depth () =
         Template.Matching.hole_parsers
         |> List.map ~f:(fun (sort, _) -> hole_parser ?at_depth sort Code)
         |> choice
       in
+      (* Holes at the top level of the template stop at newlines, unless
+         -match-newline-at-toplevel is set or the language has no block
+         syntax. Holes inside delimiters always match across newlines. *)
+      let toplevel_at_depth =
+        if !configuration_ref.match_newline_toplevel then
+          None
+        else (
+          match Language.Info.name with
+          | "HTML" | "XML" | "Text" | "LaTeX" -> None
+          | _ -> Some 0)
+      in
       let strict = Option.(value ~default:false (rule >>| Rule.is_strict)) in
-      fix (fun (generator : (production * 'a) t list t) ->
+      let level ~code_holes (generator : (production * 'a) t list t) =
         if debug then Format.printf "Descends@.";
         let nested =
           if debug then Format.printf "Nested@.";
@@ -752,7 +755,10 @@ module Make (Language : Types.Language.S) (Meta : Metasyntax.S) (Ext : External.
              ]
         >>= fun x ->
         if debug then Format.printf "Produced %d parsers in main generator@." @@ List.length x;
-        return x)
+        return x
+      in
+      let inside_delimiters = fix (level ~code_holes:(code_holes ())) in
+      level ~code_holes:(code_holes ?at_depth:toplevel_at_depth ()) inside_delimiters
       >>| fun p_list ->
       match p_list with
       | [] ->

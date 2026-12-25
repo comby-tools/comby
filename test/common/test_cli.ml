@@ -1469,3 +1469,29 @@ let%expect_test "greek_letters_are_literals_by_default" =
   in
   read_expect_stdin_and_stdout command source |> print_string;
   [%expect_exact {|ok 1: Expect(foo).To(x) bar(y) Expect(z)|}]
+
+let%expect_test "holes_inside_delimiters_match_across_newlines" =
+  (* https://github.com/comby-tools/comby/issues/406 *)
+  let run source match_ rewrite =
+    let command =
+      Format.sprintf "%s '%s' '%s' -matcher .c -stdin -stdout" binary_path match_ rewrite
+    in
+    read_expect_stdin_and_stdout command source |> print_string
+  in
+  run "foo {\n  bar\n}" "foo {:[1]}" "baz {:[1]}";
+  [%expect_exact {|baz {
+  bar
+}|}];
+  run "foo(a,\n  b)" "foo(:[1])" "baz(:[1])";
+  [%expect_exact {|baz(a,
+  b)|}];
+  run "foo[a,\n  b]" "foo[:[1]]" "baz[:[1]]";
+  [%expect_exact {|baz[a,
+  b]|}]
+
+let%expect_test "toplevel_holes_stop_at_newlines" =
+  let source = "x = a\nb = 2" in
+  let command = Format.sprintf "%s 'x = :[1]' 'y = :[1]' -matcher .c -stdin -stdout" binary_path in
+  read_expect_stdin_and_stdout command source |> print_string;
+  [%expect_exact {|y = a
+b = 2|}]
