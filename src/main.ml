@@ -427,5 +427,5 @@ let parse_comby_dot_file () =
     to_flags flags
 
 let () =
-  Command_unix.run default_command ~version:"1.9.0" ~extend:(fun _ ->
+  Command_unix.run default_command ~version:"1.9.1" ~extend:(fun _ ->
     if Stdlib.Sys.file_exists ".comby" then parse_comby_dot_file () else [])
